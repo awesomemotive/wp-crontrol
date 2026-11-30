@@ -379,7 +379,8 @@ abstract class Model {
 
 		$retry_key = static::TABLE . '_retry';
 
-		if ( get_site_transient( $retry_key ) ) {
+		// The wait applies to this table version only, so an update that fixes the table retries at once.
+		if ( (int) get_site_transient( $retry_key ) === static::VERSION ) {
 			return false;
 		}
 
@@ -389,7 +390,7 @@ abstract class Model {
 
 		// dbDelta() doesn't report a failed ALTER, so check every column is really there.
 		if ( ! static::table_exists() || ! static::columns_exist() ) {
-			set_site_transient( $retry_key, 1, HOUR_IN_SECONDS );
+			set_site_transient( $retry_key, static::VERSION, HOUR_IN_SECONDS );
 			return false;
 		}
 
