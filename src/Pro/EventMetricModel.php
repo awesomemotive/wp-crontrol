@@ -11,7 +11,7 @@ use DateTimeZone;
  * @extends Model<EventMetric>
  */
 final class EventMetricModel extends Model {
-	protected const VERSION = 5;
+	protected const VERSION = 6;
 	protected const TABLE = 'crontrol_event_metrics';
 
 	/**
@@ -39,9 +39,10 @@ final class EventMetricModel extends Model {
 	 */
 	#[\Override]
 	protected static function get_field_indexes(): array {
+		// Prefix lengths keep these under the 1,000-byte key limit of MyISAM and Aria tables (#292).
 		return [
-			'idx_type_time_site' => 'metric_type, time_bucket, site_id',
-			'idx_dimension' => 'dimension',
+			'idx_type_time_site' => 'metric_type(191), time_bucket, site_id',
+			'idx_dimension' => 'dimension(191)',
 		];
 	}
 

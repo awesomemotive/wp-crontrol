@@ -6,7 +6,7 @@ namespace Crontrol\Pro;
  * @extends Model<EventRun>
  */
 final class EventRunModel extends Model {
-	protected const VERSION = 12;
+	protected const VERSION = 13;
 	protected const TABLE = 'crontrol_event_logs';
 
 	/**
@@ -26,13 +26,15 @@ final class EventRunModel extends Model {
 	 */
 	#[\Override]
 	protected static function get_field_indexes(): array {
+		// String columns are varchar(255), up to 1,020 bytes in utf8mb4, so their indexes use a prefix length
+		// to stay under the 1,000-byte key limit of MyISAM and Aria tables (#292), as core does with 191.
 		return [
 			// Covers fetching all runs for a given hook:
-			'id_hook' => 'site_id, hook',
+			'id_hook' => 'site_id, hook(191)',
 			// Covers sorting by duration and fetching runs over a given duration:
 			'id_duration' => 'site_id, duration',
 			// Covers time-range + status used by the metric aggregation queries:
-			'started_status' => 'started_at, status',
+			'started_status' => 'started_at, status(20)',
 		];
 	}
 
