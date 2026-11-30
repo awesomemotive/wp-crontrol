@@ -244,6 +244,10 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 
 ## Changelog ##
 
+### 2.0.1 (1 December 2026) ###
+
+* Fixes the cron log on hosts whose database tables use MyISAM or Aria, where the log tables couldn't be created ("Specified key was too long"). After you update, the tables are created on their own.
+
 ### 2.0.0 (15 October 2026) ###
 
 * Cron event logging and Cron Insights, previously part of WP Crontrol Pro, are now free for everyone. Logging is off until you turn it on for an event.
