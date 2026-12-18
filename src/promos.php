@@ -646,6 +646,11 @@ function ajax_record_referral(): void {
  * @param string $slug WordPress.org plugin slug.
  */
 function record_referral( string $slug ): void {
+	if ( 'wp-mail-smtp' === $slug ) {
+		// WP Mail SMTP tracks which plugin brought it in. add_option() keeps the first source.
+		add_option( 'wp_mail_smtp_source', 'wp-crontrol' );
+	}
+
 	$referred = get_option( REFERRED_OPTION, array() );
 	$referred = is_array( $referred ) ? $referred : array();
 
