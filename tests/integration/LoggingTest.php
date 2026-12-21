@@ -469,6 +469,17 @@ PHP;
 		}
 	}
 
+	public function testEnqueueScriptsAcceptsNullHookSuffix(): void {
+		\Crontrol\Pro\action_admin_enqueue_scripts( null );
+
+		self::assertFalse( wp_style_is( 'wp-crontrol-logs', 'enqueued' ) );
+		self::assertFalse( wp_script_is( 'wp-crontrol-logs', 'enqueued' ) );
+
+		\Crontrol\Pro\action_admin_enqueue_scripts( 'tools_page_wp-crontrol-logs' );
+
+		self::assertTrue( wp_style_is( 'wp-crontrol-logs', 'enqueued' ) );
+	}
+
 	public function testFirstFailedMetricHourIsKeptForRetry(): void {
 		global $wpdb;
 

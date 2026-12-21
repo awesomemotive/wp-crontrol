@@ -499,9 +499,9 @@ function action_admin_notices(): void {
 /**
  * Enqueue admin styles and scripts for the pro plugin.
  *
- * @param string $hook_suffix The current admin page hook suffix.
+ * @param string|null $hook_suffix The current admin page hook suffix. Null when iframe_header() runs before core sets the global, such as on admin_init.
  */
-function action_admin_enqueue_scripts( string $hook_suffix ): void {
+function action_admin_enqueue_scripts( ?string $hook_suffix ): void {
 	// Load the insights visualization assets on the Cron Insights page.
 	if ( $hook_suffix === 'tools_page_wp-crontrol-insights' ) {
 		if ( ! tables_ready() ) {
