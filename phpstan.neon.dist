@@ -33,3 +33,7 @@ parameters:
 				- WPCompat.functionNotAvailable
 				- WPCompat.methodNotAvailable
 			path: tests/integration/AbilitiesTest.php
+		-
+			# Newer WordPress stubs type factory ids as int<1, max>, which makes assertIsInt() redundant.
+			identifier: staticMethod.alreadyNarrowedType
+			path: tests/integration/*
