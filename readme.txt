@@ -244,7 +244,12 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 
 ## Changelog ##
 
-### 2.0.2 (30 November 2026) ###
+### 2.0.2 (21 December 2026) ###
+
+* Fixes a fatal error on admin screens that open an iframe early, such as Event Tickets' dialog for moving attendees.
+* When you install WP Mail SMTP from WP Crontrol, WP Mail SMTP now records WP Crontrol as where it came from.
+
+### 2.0.1 (30 November 2026) ###
 
 * Fixes the cron log on hosts whose database tables use MyISAM or Aria, where the log tables couldn't be created ("Specified key was too long"). After you update, the tables are created on their own.
 
