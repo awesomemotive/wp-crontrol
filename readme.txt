@@ -3,7 +3,7 @@
 Contributors: johnbillion, scompt, smub, seedprod
 Tags: cron, wp-cron, crontrol, debug, woocommerce
 Tested up to: 7.1
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPL v2 or later
 
 Take control of the cron events on your WordPress website or WooCommerce store with WP Crontrol.
@@ -243,6 +243,11 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 3. New cron schedules can be added, giving plugin developers more options when scheduling events
 
 ## Changelog ##
+
+### 2.0.2 (21 December 2026) ###
+
+* Fixes a fatal error on admin screens that open an iframe early, such as Event Tickets' dialog for moving attendees.
+* When you install WP Mail SMTP from WP Crontrol, WP Mail SMTP now records WP Crontrol as where it came from.
 
 ### 2.0.1 (30 November 2026) ###
 
