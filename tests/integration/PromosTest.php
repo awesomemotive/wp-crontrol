@@ -122,6 +122,30 @@ final class PromosTest extends Test {
 		self::assertSame( '', $this->render( 'Crontrol\Promos\show_welcome_panel', 'logs' ) );
 	}
 
+	public function testReferralSavesTheWpMailSmtpSource(): void {
+		delete_option( 'wp_mail_smtp_source' );
+
+		Promos\record_referral( 'wp-mail-smtp' );
+
+		self::assertSame( 'wp-crontrol', get_option( 'wp_mail_smtp_source' ) );
+	}
+
+	public function testReferralKeepsAnExistingWpMailSmtpSource(): void {
+		update_option( 'wp_mail_smtp_source', 'other-plugin' );
+
+		Promos\record_referral( 'wp-mail-smtp' );
+
+		self::assertSame( 'other-plugin', get_option( 'wp_mail_smtp_source' ) );
+	}
+
+	public function testReferralForAnotherPluginSavesNoWpMailSmtpSource(): void {
+		delete_option( 'wp_mail_smtp_source' );
+
+		Promos\record_referral( 'duplicator' );
+
+		self::assertFalse( get_option( 'wp_mail_smtp_source' ) );
+	}
+
 	public function testPanelOffersEveryPluginThatIsNotActive(): void {
 		$this->admin();
 		$this->overrides = array(
