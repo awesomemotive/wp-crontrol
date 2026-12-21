@@ -3,7 +3,7 @@
 Contributors: johnbillion, scompt, smub, seedprod
 Tags: cron, wp-cron, crontrol, debug, woocommerce
 Tested up to: 7.1
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPL v2 or later
 
 Take control of the cron events on your WordPress website or WooCommerce store with WP Crontrol.
@@ -244,7 +244,7 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 
 ## Changelog ##
 
-### 2.0.1 (30 November 2026) ###
+### 2.0.2 (30 November 2026) ###
 
 * Fixes the cron log on hosts whose database tables use MyISAM or Aria, where the log tables couldn't be created ("Specified key was too long"). After you update, the tables are created on their own.
 
