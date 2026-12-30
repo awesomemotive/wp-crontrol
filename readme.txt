@@ -260,7 +260,7 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 * Cron alerts now work on databases that don't support locks.
 * New: a `crontrol/log_url_path` filter for developers, which keeps the path of the URLs you trust in the cron log. Paths stay hidden by default.
 
-### 2.1.0 (21 December 2026) ###
+### 2.0.2 (21 December 2026) ###
 
 * Fixes a fatal error on admin screens that open an iframe early, such as Event Tickets' dialog for moving attendees.
 * When you install WP Mail SMTP from WP Crontrol, WP Mail SMTP now records WP Crontrol as where it came from.
