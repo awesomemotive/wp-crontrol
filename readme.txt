@@ -3,7 +3,7 @@
 Contributors: johnbillion, scompt, smub, seedprod
 Tags: cron, wp-cron, crontrol, debug, woocommerce
 Tested up to: 7.1
-Stable tag: 2.0.2
+Stable tag: 2.1.0
 License: GPL v2 or later
 
 Take control of the cron events on your WordPress website or WooCommerce store with WP Crontrol.
@@ -253,6 +253,12 @@ The photo was taken by <a href="https://www.flickr.com/photos/michaelpardo/21453
 3. New cron schedules can be added, giving plugin developers more options when scheduling events
 
 ## Changelog ##
+
+### 2.1.0 (30 December 2026) ###
+
+* Fixes cron alerts that were never sent when another plugin ends the request early, such as Security Optimizer by SiteGround with its activity log on. Events that crash or exit on those sites no longer stay "running" in the cron log either.
+* Cron alerts now work on databases that don't support locks.
+* New: a `crontrol/log_url_path` filter for developers, which keeps the path of the URLs you trust in the cron log. Paths stay hidden by default.
 
 ### 2.0.2 (21 December 2026) ###
 

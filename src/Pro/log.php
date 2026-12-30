@@ -607,6 +607,21 @@ class Log {
 	}
 
 	/**
+	 * Records any runs still in progress on WordPress's 'shutdown' action, which comes before any
+	 * shutdown function a plugin registers. One of those can call exit, and then shutdown_handler()
+	 * is never reached as a shutdown function.
+	 */
+	public function action_shutdown(): void {
+		$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS );
+		$first = end( $trace );
+
+		// An event can fire the 'shutdown' action itself, while it's still running.
+		if ( $first && 'shutdown_action_hook' === $first['function'] ) {
+			$this->shutdown_handler();
+		}
+	}
+
+	/**
 	 * Records any runs still in progress when the request ends, for example after a fatal error or an `exit`.
 	 */
 	public function shutdown_handler(): void {
@@ -669,6 +684,7 @@ class Log {
 		}
 
 		if ( ! $this->shutdown_registered ) {
+			add_action( 'shutdown', array( $this, 'action_shutdown' ), PHP_INT_MAX - 1 );
 			register_shutdown_function( array( $this, 'shutdown_handler' ) );
 			$this->shutdown_registered = true;
 		}

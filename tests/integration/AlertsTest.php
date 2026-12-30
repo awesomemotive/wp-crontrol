@@ -232,6 +232,61 @@ final class AlertsTest extends Test {
 	}
 
 	/**
+	 * Some databases don't support GET_LOCK(). Alerts still go out there, with the usual limits.
+	 */
+	public function testAlertsAreSentWhenTheDatabaseCannotLock(): void {
+		$this->settings( array( 'enabled' => true ) );
+
+		$no_lock = static fn ( string $query ): string => false !== strpos( $query, 'GET_LOCK(' ) ? 'SELECT NULL' : $query;
+		add_filter( 'query', $no_lock );
+
+		Alerts\on_run_finished( $this->failed_run( 'crontrol_alert_no_lock' ) );
+		Alerts\on_run_finished( $this->failed_run( 'crontrol_alert_no_lock' ) );
+
+		remove_filter( 'query', $no_lock );
+
+		self::assertCount( 1, Alerts\queue() );
+	}
+
+	/**
+	 * A logged event whose HTTP request fails ends in an email, sent on the 'shutdown' action: a
+	 * plugin's own shutdown function can call exit, which stops every one registered after it.
+	 */
+	public function testAFailedHTTPRequestIsEmailedOnTheShutdownAction(): void {
+		$this->settings( array( 'enabled' => true ) );
+		add_filter( 'crontrol/should_log', '__return_true' );
+		Log::get_instance()->observe( 'crontrol_alert_http' );
+		$this->observed[] = 'crontrol_alert_http';
+
+		$subjects = array();
+		add_filter( 'pre_wp_mail', static function ( $sent, array $mail ) use ( &$subjects ): bool {
+			$subjects[] = $mail['subject'];
+			return true;
+		}, 10, 2 );
+
+		add_action( 'crontrol_alert_http', static function (): void {
+			wp_remote_post( 'http://httpbin/status/500' );
+		} );
+
+		do_action( 'crontrol_alert_http' );
+		self::assertSame( array(), $subjects );
+
+		// Only WP Crontrol's own callbacks, since core's would close PHPUnit's output buffers.
+		global $wp_filter;
+
+		foreach ( array_keys( $wp_filter['shutdown']->callbacks ) as $priority ) {
+			if ( PHP_INT_MAX !== (int) $priority ) {
+				remove_all_actions( 'shutdown', (int) $priority );
+			}
+		}
+
+		do_action( 'shutdown' );
+
+		self::assertCount( 1, $subjects );
+		self::assertStringContainsString( 'crontrol_alert_http', implode( '', $subjects ) );
+	}
+
+	/**
 	 * If the throttle can't be stored, the alert isn't sent, so repeats can't get through.
 	 */
 	public function testAFailedStateWriteSendsNothing(): void {
