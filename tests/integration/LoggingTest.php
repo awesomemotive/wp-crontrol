@@ -178,6 +178,39 @@ final class LoggingTest extends Test {
 		self::assertSame( '[redacted URL]', Log::redact_url( 'not a url' ) );
 	}
 
+	public function testRedactedURLsCanKeepThePath(): void {
+		self::assertSame( 'https://api.example.com/v1/items[redacted]', Log::redact_url( 'https://user:pass@api.example.com/v1/items?key=secret#frag', true ) );
+		self::assertSame( 'http://example.com:8080/v1/items', Log::redact_url( 'http://example.com:8080/v1/items', true ) );
+		self::assertSame( 'https://example.com/[redacted]', Log::redact_url( 'https://example.com?key=secret', true ) );
+		self::assertSame( '[redacted URL]', Log::redact_url( 'not a url', true ) );
+	}
+
+	public function testURLPathsAreLoggedOnlyWhereTheFilterAllows(): void {
+		add_filter( 'crontrol/should_log', '__return_true' );
+		add_filter( 'crontrol/log_url_path', static function ( bool $keep_path, string $url ): bool {
+			return false !== strpos( $url, '/status/500' );
+		}, 10, 2 );
+		$this->observe( 'crontrol_test_http_path' );
+
+		add_action( 'crontrol_test_http_path', static function (): void {
+			wp_remote_get( 'http://httpbin/status/500?token=very-secret' );
+			wp_remote_get( 'http://httpbin/status/503' );
+		} );
+
+		do_action( 'crontrol_test_http_path' );
+		remove_all_filters( 'crontrol/log_url_path' );
+
+		$runs = $this->runs( 'crontrol_test_http_path' );
+
+		self::assertCount( 1, $runs );
+
+		$logged = (string) wp_json_encode( array( $runs[0]->errors, $runs[0]->logs ), JSON_UNESCAPED_SLASHES );
+
+		self::assertStringContainsString( 'http://httpbin/status/500[redacted]', $logged );
+		self::assertStringNotContainsString( '/status/503', $logged );
+		self::assertStringNotContainsString( 'very-secret', $logged );
+	}
+
 	public function testHTTPRequestsAreCountedWithoutSecrets(): void {
 		add_filter( 'crontrol/should_log', '__return_true' );
 		$this->observe( 'crontrol_test_http' );
