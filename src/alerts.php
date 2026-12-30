@@ -35,6 +35,10 @@ add_action( 'crontrol/run_finished', __NAMESPACE__ . '\on_run_finished' );
 add_action( DIGEST_HOOK, __NAMESPACE__ . '\send_digest' );
 add_action( 'admin_init', __NAMESPACE__ . '\handle_actions' );
 
+// WordPress fires this before any shutdown function a plugin registers. One of those can call
+// exit, which stops every shutdown function after it, so the alerts can't wait for their own.
+add_action( 'shutdown', __NAMESPACE__ . '\flush_queue', PHP_INT_MAX );
+
 /**
  * Returns the alert settings.
  *
@@ -91,8 +95,9 @@ function save_state( array $state ): bool {
  * can't both pass the throttle or overwrite each other's changes. The state is read fresh from the
  * database inside the lock.
  *
- * If the lock can't be had within two seconds, the change is skipped: for alerts it's better to
- * miss one email than to send a burst.
+ * If another request holds the lock for two seconds, the change is skipped: for alerts it's better
+ * to miss one email than to send a burst. If the database doesn't support locks at all, the change
+ * runs without one, because otherwise no alert would ever be sent.
  *
  * @param callable $change Receives the current state and returns the new state, or null to leave it.
  * @return bool Whether the change ran and, if it changed the state, the new state was stored.
@@ -103,7 +108,12 @@ function with_state_lock( callable $change ): bool {
 	// Lock names are server-wide, so the name includes this install's database, prefix, and site.
 	$lock = 'crontrol_alerts_' . md5( DB_NAME . '|' . $wpdb->prefix );
 
-	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $lock ) ) ) {
+	$suppress = $wpdb->suppress_errors( true );
+	$result   = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $lock ) );
+	$wpdb->suppress_errors( $suppress );
+
+	// 0 means another request holds the lock. Null means the database couldn't lock.
+	if ( null !== $result && '1' !== (string) $result ) {
 		return false;
 	}
 
@@ -116,7 +126,9 @@ function with_state_lock( callable $change ): bool {
 		$state = $change( get_state() );
 		$saved = is_array( $state ) ? save_state( $state ) : true;
 	} finally {
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		if ( null !== $result ) {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
 	}
 
 	return $saved;
@@ -276,7 +288,7 @@ function queue_failure( EventRun $run ): void {
 	$queue = &queue();
 
 	if ( ! $queue ) {
-		// Sent once the request is done, after the logger has recorded any fatal error.
+		// Usually sent on the 'shutdown' action. This covers a failure recorded after it.
 		register_shutdown_function( __NAMESPACE__ . '\flush_queue' );
 	}
 
