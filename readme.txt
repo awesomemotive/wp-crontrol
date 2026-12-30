@@ -218,6 +218,16 @@ Yes. WP Crontrol adds its own Cron menu, and Tools → Cron Events keeps working
 
 `add_filter( 'crontrol/top_level_menu', '__return_false' );`
 
+### Can the cron log show the full path of a URL?
+
+Yes. The log shows only the domain of a URL by default, because some services put a secret in the path. To keep the path for the URLs you trust, add this to a must-use plugin or your theme's functions.php file, with your own domain in place of api.example.com:
+
+`add_filter( 'crontrol/log_url_path', function ( $keep_path, $url ) {
+	return 'api.example.com' === wp_parse_url( $url, PHP_URL_HOST );
+}, 10, 2 );`
+
+Usernames, passwords, query strings, and fragments are still removed.
+
 ### Are any WP-CLI commands available?
 
 The cron commands which were previously included in WP Crontrol are now part of WP-CLI itself. See `wp help cron` for more info.

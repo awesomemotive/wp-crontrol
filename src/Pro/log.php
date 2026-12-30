@@ -217,10 +217,11 @@ class Log {
 	 * Reduces a URL to its scheme, host and port before it is logged, because credentials, paths,
 	 * query strings and fragments often carry API keys and tokens.
 	 *
-	 * @param string $url The URL.
+	 * @param string $url       The URL.
+	 * @param bool   $keep_path Whether to keep the path.
 	 * @return string The URL without sensitive parts.
 	 */
-	public static function redact_url( $url ): string {
+	public static function redact_url( $url, bool $keep_path = false ): string {
 		$parts = wp_parse_url( (string) $url );
 
 		if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
@@ -235,11 +236,42 @@ class Log {
 
 		$path = $parts['path'] ?? '';
 
+		if ( $keep_path ) {
+			$redacted .= $path;
+
+			if ( isset( $parts['query'] ) || isset( $parts['fragment'] ) ) {
+				$redacted .= ( '' === $path ? '/' : '' ) . '[redacted]';
+			}
+
+			return $redacted;
+		}
+
 		if ( ( '' !== $path && '/' !== $path ) || isset( $parts['query'] ) || isset( $parts['fragment'] ) ) {
 			$redacted .= '/[redacted]';
 		}
 
 		return $redacted;
+	}
+
+	/**
+	 * Redacts a URL for a log entry, keeping its path if a filter allows it.
+	 *
+	 * @param string $url The URL.
+	 * @return string The URL as it should be logged.
+	 */
+	private static function get_loggable_url( string $url ): string {
+		/**
+		 * Filters whether the path of a URL is kept when the URL is logged.
+		 *
+		 * Off by default because some services put a secret in the path, such as Slack webhooks and
+		 * Telegram bots. Credentials, query strings and fragments are always removed.
+		 *
+		 * @param bool   $keep_path Whether to keep the path.
+		 * @param string $url       The full URL, before anything is removed.
+		 */
+		$keep_path = (bool) apply_filters( 'crontrol/log_url_path', false, $url );
+
+		return self::redact_url( $url, $keep_path );
 	}
 
 	/**
@@ -400,7 +432,7 @@ class Log {
 		}
 
 		$method = is_string( $args['method'] ?? null ) ? $args['method'] : 'GET';
-		$safe   = self::redact_url( $url );
+		$safe   = self::get_loggable_url( (string) $url );
 
 		if ( $this->is_http_failure( $response ) ) {
 			if ( is_wp_error( $response ) ) {
@@ -978,7 +1010,7 @@ class Log {
 		);
 
 		if ( \Crontrol\Event\URLCronEvent::HOOK_NAME === $hook ) {
-			$keep['url'] = self::redact_url( isset( $first['url'] ) && is_string( $first['url'] ) ? $first['url'] : '' );
+			$keep['url'] = self::get_loggable_url( isset( $first['url'] ) && is_string( $first['url'] ) ? $first['url'] : '' );
 			$keep['method'] = \Crontrol\Event\url_method( $first['method'] ?? 'GET' );
 		}
 
