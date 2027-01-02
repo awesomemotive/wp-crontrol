@@ -454,7 +454,7 @@ function filter_woocommerce( array $events ): array {
 function filter_by_search( array $events, string $search ): array {
 	return array_filter(
 		$events,
-		fn( $event ) => false !== strpos( $event->hook, $search )
+		fn( $event ) => false !== stripos( $event->hook, $search )
 	);
 }
 
