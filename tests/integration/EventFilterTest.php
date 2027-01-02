@@ -152,6 +152,19 @@ class EventFilterTest extends Test {
 		}
 	}
 
+	public function testFilterEventsBySearchIsCaseInsensitive(): void {
+		$hook = 'woocommerce_test_search_hook';
+		wp_schedule_single_event( time() + 3600, $hook );
+
+		$matches = Crontrol\Event\filter_by_search( Crontrol\Event\get(), 'WooCommerce' );
+
+		self::assertContains(
+			$hook,
+			array_map( static fn( $event ) => $event->hook, $matches ),
+			'A search should match a hook whatever the case of the search term'
+		);
+	}
+
 	public function testGetFilteredEventsFiltersDuplicatedEvents(): void {
 		// Schedule two events with the same hook name (duplicates)
 		$timestamp1 = time() + 3600;
